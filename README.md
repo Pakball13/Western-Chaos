@@ -6,7 +6,7 @@ Federal authority over the Western United States has collapsed. Seventeen states
 
 Every other state is run by its own AI, with its own temperament, war goals, and grudges. Peace doesn't hold forever — watch the world around you, because someone is always drawing up a reason to invade.
 
-▶️ [Play Western Chaos]([https://pakball13.github.io/Western-Chaos/])
+▶️ [Play Western Chaos](https://pakball13.github.io/Western-Chaos/)
 
 ## Features
 
