@@ -30,7 +30,16 @@ Every other state is run by its own AI, with its own temperament, war goals, and
 
 ## Tech
 
-Single-file HTML/JS/Canvas game — no build step to play. The AI and simulation (diplomacy, movement, combat, economy) live in a separate ~1,000-line engine, decoupled from the UI, so it can be tested headlessly (see `test/sim.js` for long AI-only simulations).
+Plain HTML, CSS and JavaScript on a canvas, with no build step.
+
+| File | What's in it |
+| --- | --- |
+| `index.html` | Page layout |
+| `css/style.css` | Styles |
+| `js/data.js` | Map geometry and icons |
+| `js/game-logic.js` | World, diplomacy, movement, combat and rules |
+| `js/ai-engine.js` | The AI that runs every state you don't play |
+| `js/ui.js` | Rendering, input, menus and the game clock |
 
 ## Contributing
 
