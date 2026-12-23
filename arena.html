@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Western Chaos Arena</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15181d;color:#eee;font:14px system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 460px;height:100vh}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px}
+button,select,.file{background:#000;color:#fff;border:1px solid #555;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+#map{flex:1;width:100%;min-height:0;background:#1b2330}
+aside{overflow:auto;padding:10px;background:#222}
+table{width:100%;border-collapse:collapse}
+td,th{padding:3px 4px;text-align:left;border-bottom:1px solid #333}
+td select{width:100%;padding:2px}
+td i{display:inline-block;width:10px;height:10px;margin-right:6px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.war{color:#ff7272;font-size:11px}
+tr.dead td{opacity:.35}
+#errors{color:#ff9a9a;white-space:pre-wrap}
+ul{padding-left:18px;color:#bbb}
+h2{font-size:14px;margin:14px 0 6px}
+@media(max-width:900px){body{grid-template-columns:1fr;height:auto}#map{height:70vw;flex:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <strong id="day">Loading…</strong>
+    <select id="speed" aria-label="Speed"><option value="0">Paused</option><option value="6">Slow</option><option value="24" selected>Normal</option><option value="120">Fast</option><option value="600">Very fast</option></select>
+    <button id="restart">Restart</button>
+    <button id="shuffle">Shuffle engines</button>
+    <select id="all" aria-label="Give every state one engine"></select>
+    <label class="file">Upload engine <input id="upload" type="file" accept=".js" multiple hidden></label>
+    <label><input type="checkbox" id="rematch" checked> Auto rematch</label>
+    <span id="result"></span>
+  </div>
+  <canvas id="map"></canvas>
+</main>
+<aside>
+  <div id="errors"></div>
+  <table>
+    <thead><tr><th>State</th><th>Engine</th><th class="num">Land</th><th class="num">Army</th><th>At war</th></tr></thead>
+    <tbody id="roster"></tbody>
+  </table>
+  <h2>Wins by engine</h2>
+  <div id="wins"></div>
+  <h2>News</h2>
+  <ul id="news"></ul>
+  <p><a href="ENGINES.md" style="color:#47a9ff">How to write an engine</a> · <a href="index.html" style="color:#47a9ff">Play the game</a></p>
+</aside>
+<script src="js/data.js"></script>
+<script src="js/game-logic.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="assets/engines/manifest.js"></script>
+<script src="js/arena.js"></script>
+</body>
+</html>

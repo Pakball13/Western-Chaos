@@ -28,6 +28,10 @@ Every other state is run by its own AI, with its own temperament, war goals, and
 - [ ] Balance passes based on playtesting (the AI is young — expect it to get smarter and fairer over time)
 - [ ] Mobile-friendly controls pass
 
+## Engine Arena
+
+Open `arena.html` to watch AI engines fight each other, or upload your own. See [ENGINES.md](ENGINES.md).
+
 ## Tech
 
 Plain HTML, CSS and JavaScript on a canvas, with no build step.
