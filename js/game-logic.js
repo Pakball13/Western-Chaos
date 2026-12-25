@@ -10,28 +10,29 @@ const BIOMES = [
  {name:'Mountains',         col:'#1e9399', atk:1,    def:2},
  {name:'Temperate forest',  col:'#8fdc4a', atk:1,    def:1}
 ];
-// id, name, capital, major card?, flag pattern, colours, ideology, active troops (k), factories, borders
+// id, name, capital, major card?, flag pattern, colours, ideology, active troops (k), factories, borders, reserve (k), 2024 population, swing state?
+// Starting military figures are fictional gameplay estimates scaled from 2024 Census population (0.3% active, 0.5% reserve), not real counts.
 const RAW = [
- ['CA','California','Sacramento',1,'hv',['#c0392b','#f3efe4','#2e7d4f'],'Liberal',210,8,['OR','NV','AZ']],
- ['TX','Texas','Austin',1,'hv',['#1f4e9c','#f3efe4','#c0392b'],'Conservative',230,9,['NM','OK']],
- ['WA','Washington','Olympia',1,'v3',['#1e7a5a','#f3efe4','#14384f'],'Liberal',72,4,['OR','ID']],
- ['OR','Oregon','Salem',1,'cross',['#1c3f73','#e0b030','#f3efe4'],'Liberal',38,3,['WA','ID','NV','CA']],
- ['CO','Colorado','Denver',1,'disc',['#2a62b8','#f3efe4','#d9a520'],'Nonaligned',54,3,['WY','NE','KS','OK','NM','UT']],
- ['AZ','Arizona','Phoenix',1,'diag',['#d9531e','#e8c34a','#1d4a7a'],'Libertarian',61,3,['CA','NV','UT','NM']],
- ['NV','Nevada','Carson City',1,'border',['#2b4c8c','#d6d6d6','#c9a227'],'Libertarian',28,2,['OR','ID','UT','AZ','CA']],
- ['UT','Utah','Salt Lake City',1,'chev',['#a52a2a','#e8d9a0','#2f4f6f'],'Conservative',32,2,['ID','WY','CO','AZ','NV']],
- ['ID','Idaho','Boise',0,'h3',['#5a2d82','#f3efe4','#d9a520'],'Libertarian',18,1,['WA','OR','NV','UT','WY','MT']],
- ['MT','Montana','Helena',0,'disc',['#2d6b4f','#d9a520','#f3efe4'],'Populist',12,1,['ID','WY','SD','ND']],
- ['WY','Wyoming','Cheyenne',0,'cross',['#b02a37','#f3efe4','#1f3f7a'],'Conservative',8,1,['MT','ID','UT','CO','NE','SD']],
- ['NM','New Mexico','Santa Fe',0,'disc',['#d6a21e','#b02a37','#f3efe4'],'Liberal',22,1,['AZ','CO','OK','TX']],
- ['ND','North Dakota','Bismarck',0,'v3',['#1f5f8b','#f3efe4','#c8a02a'],'Populist',9,1,['MT','SD']],
- ['SD','South Dakota','Pierre',0,'border',['#2e8bb8','#f3efe4','#d9a520'],'Conservative',10,1,['ND','MT','WY','NE']],
- ['NE','Nebraska','Lincoln',0,'diag',['#3b4a9a','#f3efe4','#c0392b'],'Conservative',17,2,['SD','WY','CO','KS']],
- ['KS','Kansas','Topeka',0,'chev',['#1d4e89','#e8c23a','#f3efe4'],'Conservative',24,2,['NE','CO','OK']],
- ['OK','Oklahoma','Oklahoma City',0,'hv',['#2e7fb8','#f3efe4','#b02a37'],'Conservative',33,2,['KS','CO','NM','TX']],
+ ['CA','California','Sacramento',1,'hv',['#c0392b','#f3efe4','#2e7d4f'],'Liberal',118,14,['OR','NV','AZ'],197,39431263,0],
+ ['TX','Texas','Austin',1,'hv',['#1f4e9c','#f3efe4','#c0392b'],'Conservative',94,12,['NM','OK'],156,31290831,0],
+ ['WA','Washington','Olympia',1,'v3',['#1e7a5a','#f3efe4','#14384f'],'Liberal',24,6,['OR','ID'],40,7958180,0],
+ ['OR','Oregon','Salem',1,'cross',['#1c3f73','#e0b030','#f3efe4'],'Liberal',13,3,['WA','ID','NV','CA'],21,4272371,0],
+ ['CO','Colorado','Denver',1,'disc',['#2a62b8','#f3efe4','#d9a520'],'Nonaligned',18,4,['WY','NE','KS','OK','NM','UT'],30,5957493,0],
+ ['AZ','Arizona','Phoenix',1,'diag',['#d9531e','#e8c34a','#1d4a7a'],'Libertarian',23,4,['CA','NV','UT','NM'],38,7582384,1],
+ ['NV','Nevada','Carson City',1,'border',['#2b4c8c','#d6d6d6','#c9a227'],'Libertarian',10,2,['OR','ID','UT','AZ','CA'],16,3267467,1],
+ ['UT','Utah','Salt Lake City',1,'chev',['#a52a2a','#e8d9a0','#2f4f6f'],'Conservative',11,3,['ID','WY','CO','AZ','NV'],18,3503613,0],
+ ['ID','Idaho','Boise',0,'h3',['#5a2d82','#f3efe4','#d9a520'],'Libertarian',6,1,['WA','OR','NV','UT','WY','MT'],10,2001619,0],
+ ['MT','Montana','Helena',0,'disc',['#2d6b4f','#d9a520','#f3efe4'],'Populist',3,1,['ID','WY','SD','ND'],6,1137233,0],
+ ['WY','Wyoming','Cheyenne',0,'cross',['#b02a37','#f3efe4','#1f3f7a'],'Conservative',2,1,['MT','ID','UT','CO','NE','SD'],3,587618,0],
+ ['NM','New Mexico','Santa Fe',0,'disc',['#d6a21e','#b02a37','#f3efe4'],'Liberal',6,1,['AZ','CO','OK','TX'],11,2130256,0],
+ ['ND','North Dakota','Bismarck',0,'v3',['#1f5f8b','#f3efe4','#c8a02a'],'Populist',2,1,['MT','SD'],4,796568,0],
+ ['SD','South Dakota','Pierre',0,'border',['#2e8bb8','#f3efe4','#d9a520'],'Conservative',3,1,['ND','MT','WY','NE'],5,924669,0],
+ ['NE','Nebraska','Lincoln',0,'diag',['#3b4a9a','#f3efe4','#c0392b'],'Conservative',6,2,['SD','WY','CO','KS'],10,2005465,1],
+ ['KS','Kansas','Topeka',0,'chev',['#1d4e89','#e8c23a','#f3efe4'],'Conservative',9,2,['NE','CO','OK'],15,2970606,0],
+ ['OK','Oklahoma','Oklahoma City',0,'hv',['#2e7fb8','#f3efe4','#b02a37'],'Conservative',12,3,['KS','CO','NM','TX'],20,4095393,0],
 ];
-const ROSTER = RAW.map(([id,name,cap,major,pat,cols,ideo,active,fac,borders]) =>
-  ({id,name,cap,major,pat,cols,ideo,active,reserve:Math.round(active*1.6),fac,borders}));
+const ROSTER = RAW.map(([id,name,cap,major,pat,cols,ideo,active,fac,borders,reserve,pop,swing]) =>
+  ({id,name,cap,major,pat,cols,ideo,active,reserve,fac,borders,pop,swing:!!swing}));
 const R = id => ROSTER.find(r => r.id === id);
 const NAME = id => R(id).name;
 

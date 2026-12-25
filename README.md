@@ -31,6 +31,10 @@ Every other state is run by its own AI, with its own temperament, war goals, and
 - [ ] Balance passes based on playtesting (the AI is young — expect it to get smarter and fairer over time)
 - [ ] Mobile-friendly controls pass
 
+## Starting data
+
+State populations are 2024 Census estimates. Starting armies, reserves and factories are fictional gameplay figures scaled from population (0.3% active, 0.5% reserve), not real military counts.
+
 ## Controls
 
 | Key | Action |
