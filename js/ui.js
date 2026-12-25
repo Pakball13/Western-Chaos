@@ -10,7 +10,7 @@ const S = {
   done:new Set(), active:null, progress:0, techSel:'g1',
   units:[], selU:new Set(), preview:null, hoverTile:null, nextUid:1, armed:null, build:null, facT:new Set(), ports:new Set(), showUnits:true, showCities:true, fac:{mil:0,civ:0,sup:0,free:0}, decDone:new Set(),
   pp:20, mp:0, money:0, sstab:60, stab:40, access:new Set(), wars:new Set(), members:new Set(),
-  queue:[], evOpen:false, target:null, over:false
+  queue:[], evOpen:false, target:null, over:false, panel:false
 };
 // The player's economy and relations live in the world engine; these keep the interface code reading them as S.*
 function bindPlayer(){
@@ -131,13 +131,29 @@ function layoutStage(){
   const r = cv.getBoundingClientRect(); if (!r.width) return;
   dprS = Math.min(devicePixelRatio || 1, 2); cssW = r.width; cssH = r.height;
   cv.width = Math.round(cssW*dprS); cv.height = Math.round(cssH*dprS);
-  vbox = stage.classList.contains('wide') ? [0,0,CW,CH] : [158,129,2352,2562];
-  baseV = fitView(cssW, cssH, vbox); view = {...baseV}; zoom = 1; setTouch();
+  fitStage(); view = {...baseV}; zoom = 1; setTouch();
   render();
 }
+let left = 0;                                               // screen px hidden behind the command panel
+function fitStage(){
+  const wide = stage.classList.contains('wide'), game = stage.dataset.mode === 'game';
+  left = wide && game && S.panel ? cssW*.421 : 0;
+  vbox = wide && !game ? [0,0,CW,CH] : [158,129,2352,2562];
+  baseV = fitView(cssW - left, cssH, vbox); baseV.ox += left;
+}
+function togglePanel(open = !S.panel){
+  S.panel = open; stage.classList.toggle('open', open);
+  const b = $('#btnPanel'); b.textContent = open ? '<' : '>'; b.setAttribute('aria-expanded', String(open));
+  if (!view) return;
+  if (!stage.classList.contains('wide')){ $('#panel').scrollIntoView && open && $('#panel').scrollIntoView({behavior:'smooth', block:'nearest'}); return; }
+  const mid = (cssW + left)/2, mx = (mid - view.ox)/view.s, my = (cssH/2 - view.oy)/view.s;      // keep the same spot centred
+  fitStage(); view.s = baseV.s*zoom; view.ox = (cssW + left)/2 - mx*view.s; view.oy = cssH/2 - my*view.s;
+  if (zoom <= 1.01) view = {...baseV};
+  clampView(); render();
+}
 function clampView(){
-  const ax = (o, lo, hi, len) => { const a = -lo*view.s, b = len - hi*view.s; return (hi-lo)*view.s <= len ? (a+b)/2 : Math.min(a, Math.max(b, o)); };
-  view.ox = ax(view.ox, vbox[0], vbox[0]+vbox[2], cssW); view.oy = ax(view.oy, vbox[1], vbox[1]+vbox[3], cssH);
+  const ax = (o, lo, hi, from, len) => { const a = from - lo*view.s, b = from + len - hi*view.s; return (hi-lo)*view.s <= len ? (a+b)/2 : Math.min(a, Math.max(b, o)); };
+  view.ox = ax(view.ox, vbox[0], vbox[0]+vbox[2], left, cssW - left); view.oy = ax(view.oy, vbox[1], vbox[1]+vbox[3], 0, cssH);
 }
 function setTouch(){ cv.style.touchAction = (stage.classList.contains('wide') || zoom > 1.01) ? 'none' : 'pan-y'; }
 function zoomAt(f, mx, my){
@@ -145,7 +161,7 @@ function zoomAt(f, mx, my){
   const k = Math.max(1, Math.min(6, zoom*f)); f = k/zoom; if (f === 1) return;
   view.ox = mx - (mx - view.ox)*f; view.oy = my - (my - view.oy)*f; view.s = baseV.s*k; zoom = k; clampView(); setTouch(); render();
 }
-const zoomBtn = f => zoomAt(f, cssW/2, cssH/2);
+const zoomBtn = f => zoomAt(f, (cssW + left)/2, cssH/2);
 function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; drawStage(); }); }
 function stageStyle(id){
   if (S.mode !== 'game') return {layers:[NEUTRAL], glow:false, base:'raw'};
@@ -238,6 +254,16 @@ function drawStage(){
         ctx.beginPath(); ctx.arc(bx, by + 14, 9, 0, 7); ctx.fillStyle = '#ff3b30'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(bx - 4, by + 10); ctx.lineTo(bx + 4, by + 18); ctx.moveTo(bx + 4, by + 10); ctx.lineTo(bx - 4, by + 18); ctx.stroke();
       }
+      for (const u of W.units){                         // air strikes: a jet shuttles from its base to the target
+        if (u.striking == null) continue;
+        const [ax, ay] = unitXY(u, v), b = REG[u.striking], bx = v.ox + b.x*v.s, by = v.oy + b.y*v.s;
+        const k = ((S.hf/3 + u.id*.37) % 1), jx = ax + (bx - ax)*k, jy = ay + (by - ay)*k, mine = u.o === S.player;
+        ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineWidth = 2; ctx.strokeStyle = mine ? '#ffd24a' : 'rgba(255,90,80,.8)'; ctx.stroke(); ctx.setLineDash([]);
+        ctx.save(); ctx.translate(jx, jy); ctx.rotate(Math.atan2(by - ay, bx - ax));
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath();
+        ctx.fillStyle = mine ? '#ffd24a' : R(u.o).cols[0]; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke(); ctx.restore();
+        if (k > .75){ ctx.beginPath(); ctx.arc(bx, by, 4 + (k - .75)*36, 0, 7); ctx.fillStyle = `rgba(255,150,40,${(1 - k)*3})`; ctx.fill(); }
+      }
       const slots = new Map();
       for (const g of groups.values()){ const [px, py] = unitXY(g.us[0], v), k = Math.round(px/10) + ',' + Math.round(py/10); if (!slots.has(k)) slots.set(k, []); slots.get(k).push({g, px, py}); }
       for (const arr of slots.values()){
@@ -274,13 +300,16 @@ function overlays(ctx){        // state overlays for placement and the two build
     }
   }
 }
-function badge(ctx, x, y, txt, font){
-  ctx.fillStyle = '#000'; ctx.fillRect(x - 8, y - 8, 16, 16); ctx.lineWidth = 1.4; ctx.strokeStyle = '#9cf0a6'; ctx.strokeRect(x - 8, y - 8, 16, 16);
-  ctx.fillStyle = '#9cf0a6'; ctx.font = font(700, 10); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + .5);
+const GLYPH = {};                                            // factory and port artwork, loaded at boot
+function badge(ctx, x, y, kind){
+  const s = 20;
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - s/2, y - s/2, s, s, 5) : ctx.rect(x - s/2, y - s/2, s, s); ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+  ctx.drawImage(GLYPH[kind], x - 7.5, y - 7.5, 15, 15);
 }
 function infraGlyphs(ctx, v, font){
-  for (const i of S.facT) badge(ctx, v.ox + REG[i].x*v.s - 15, v.oy + REG[i].y*v.s + 3, 'F', font);
-  for (const i of W.ports){ const c = COAST.get(i); badge(ctx, v.ox + c.x*v.s, v.oy + c.y*v.s, 'P', font); }
+  for (const i of S.facT) badge(ctx, v.ox + REG[i].x*v.s - 17, v.oy + REG[i].y*v.s + 3, 'factory');
+  for (const i of W.ports){ const c = COAST.get(i); badge(ctx, v.ox + c.x*v.s, v.oy + c.y*v.s, 'port'); }
   if (S.build === 'port') for (const i of ownTiles()) if (COAST.has(i) && !S.ports.has(i)){
     const c = COAST.get(i); ctx.beginPath(); ctx.arc(v.ox + c.x*v.s, v.oy + c.y*v.s, 5, 0, 7); ctx.lineWidth = 2; ctx.strokeStyle = '#4cc9f0'; ctx.stroke();
   }
@@ -342,17 +371,22 @@ function computePreview(force){
 }
 function issueMove(dest, force){
   const us = S.units.filter(u => S.selU.has(u.id)); if (!us.length) return;
-  const ord = {rolled:new Set()}; let days = 0, failed = 0, sent = 0;
-  const risky = !W.route(S.player, us[0].tile, dest, true);
+  const ord = {rolled:new Set()}; let days = 0, failed = 0, sent = 0, jets = 0;
+  const risky = !W.route(S.player, us[0].tile, dest, true), target = W.hostilesAt(S.player, dest).length > 0;
   for (const u of us){
+    if (u.type === 'air' && target){ if (W.orderStrike(u, dest)) jets++; else failed++; continue; }
+    if (u.type === 'air') u.strike = null;
     if (!W.order(u, dest, {force, ord})){ failed++; continue; }
     if (u.path.length){ sent++; days = Math.max(days, W.etaDays(u)); }
   }
-  if (failed && !sent) toast('No route to that tile.');
+  if (failed && !sent && !jets) toast('No route to that tile.');
+  else if (jets && !sent) toast(`Air strike ordered on ${REG[dest].n}.`);
   else if (sent){
+    Sound.move(us.filter(u => u.path.length));
     const fighting = us.some(u => u.fight != null);
     toast(fighting ? `Attacking ${REG[dest].n}.` : `${sent} unit${sent > 1 ? 's' : ''} moving to ${REG[dest].n}, about ${fmtEta(days)}.` + (risky ? ' Crossing land without access risks war.' : ''));
   }
+  if (jets && !sent) Sound.move(us.filter(u => u.type === 'air'));
   S.preview = null; renderContent(); render();
 }
 function handleClick(e, right){
@@ -421,7 +455,7 @@ function deployAt(tl){
   if (ownerOf(tl) !== S.player){ toast(`New units can only be placed on your own land (${NAME(S.player)}).`); return; }
   if (S.mp < u.mp || S.money < u.cost){ S.armed = null; renderContent(); renderAct(); toast('You can no longer afford that unit.'); return; }
   if (!W.recruit(S.player, id, tl)){ toast('You cannot place a unit on a tile with enemy troops.'); return; }
-  S.armed = null;
+  S.armed = null; Sound.recruit(id);
   updateBar(); renderContent(); renderAct(); updateTip(); refreshSInfo(); render();
   toast(`${u.name} recruited in ${REG[tl].n}. Click it to select.`);
 }
@@ -463,7 +497,7 @@ function buildFactory(tl){
   if (CITYT.has(tl)){ toast('Factories cannot be built on a tile with a capital or city.'); return; }
   if (S.facT.has(tl)){ toast('This tile already has a factory.'); return; }
   if (S.money < FACT_COST){ toast(`Not enough money. A factory costs ${fmtMoney(FACT_COST)}.`); return; }
-  W.buildFactory(S.player, tl);
+  W.buildFactory(S.player, tl); Sound.build();
   updateBar(); renderContent(); renderAct(); updateTip(); refreshSInfo(); render(); toast(`Factory built in ${REG[tl].n}. Assign it in the Industry tab.`);
 }
 function buildPort(tl){
@@ -471,7 +505,7 @@ function buildPort(tl){
   if (!COAST.has(tl)){ toast('Ports need a coastal tile: the Pacific coast (California, Oregon, Washington) or the Texas Gulf coast.'); return; }
   if (S.ports.has(tl)){ toast('This tile already has a port.'); return; }
   if (S.money < PORT_COST){ toast(`Not enough money. A port costs ${fmtMoney(PORT_COST)}.`); return; }
-  W.buildPort(S.player, tl);
+  W.buildPort(S.player, tl); Sound.build();
   updateBar(); renderContent(); renderAct(); updateTip(); refreshSInfo(); render(); toast(`Port built in ${REG[tl].n}.`);
 }
 function startBuild(k){ S.build = S.build === k ? null : k; S.armed = null; renderContent(); renderAct(); render(); }
@@ -541,12 +575,13 @@ function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
 }
+$('#btnPanel').onclick = () => togglePanel();
 $('#btnNew').onclick = () => show('select');
 $('#bBack').onclick = () => show('title');
 $('#bMaps').onclick = () => toast('Only the Western America map is available right now.');
 $('#bMore').onclick = () => toast('More states (the rest of the country) will come later.');
 $('#bStart').onclick = startGame;
-$('#btnMenu').onclick = () => { S.queue = []; closeEvent(); show('title'); };
+$('#btnMenu').onclick = () => { Sound.title(); S.queue = []; closeEvent(); show('title'); };
 
 /* ================= game ================= */
 function startGame(){
@@ -556,7 +591,10 @@ function startGame(){
     dot:{...IDEO[r.ideo]}, done:new Set(), active:null, progress:0, techSel:'g1', selU:new Set(), armed:null, build:null, showUnits:true, showCities:true, showHome:false, openCards:new Set(), scout:null, decDone:new Set(),
     stab:40, queue:[], evOpen:false, speed:3, prevSpeed:3, hf:0, hi:0, date:new Date(START)});
   me().pp = 20;
+  Sound.newGame();
+  togglePanel(false);
   show('game'); setTab('decisions'); refreshInfo(); updateBar(); updateTip(); refreshSInfo(); renderOpts(); setModeBtns(); setZoomBtns(); closeModeMenu(); renderAct();
+  toast('Press Space or > for the command panel. P pauses.');
   pushEvent({title:'Western Chaos', flags:[r.id, r.id], text:`Federal authority has failed across the West. ${r.name} must hold what it can, and every other state has plans of its own. Watch the World tab for who is turning against you.`, fx:{}});
 }
 const income = () => W.income(S.player);
@@ -596,7 +634,8 @@ $('#spdUp').onclick = () => setSpeed(S.speed + 1);
 $('#spdDn').onclick = () => setSpeed(S.speed - 1);     // at speed 1, one more click pauses
 document.addEventListener('keydown', e => {
   if (S.mode !== 'game' || S.evOpen) return;
-  if (e.code === 'Space'){ e.preventDefault(); setSpeed(S.speed ? 0 : S.prevSpeed); }
+  if (e.code === 'Space' || e.key === '>' || e.key === '.'){ e.preventDefault(); if (!e.repeat) togglePanel(); }
+  else if (e.key === 'p' || e.key === 'P') setSpeed(S.speed ? 0 : S.prevSpeed);
   else if (e.key === '+' || e.key === '=') setSpeed(S.speed + 1);
   else if (e.key === '-') setSpeed(S.speed - 1);
   else if (e.key === 'Escape'){ S.selU = new Set(); S.armed = null; S.build = null; S.preview = null; renderContent(); renderAct(); updateTip(); refreshSInfo(); render(); }
@@ -613,7 +652,7 @@ function loop(now){
       let n = 0; while (S.hi < Math.floor(S.hf) && n < 72 && !S.evOpen){ S.hi++; hourTick(); n++; }
       if (S.evOpen) S.hf = S.hi;
       else W.march(S.hf);
-      if (W.units.some(u => u.path.length)) render();
+      if (W.units.some(u => u.path.length || u.striking != null)) render();
     }
   }
   requestAnimationFrame(loop);
@@ -669,7 +708,7 @@ let evCurrent = null;
 const answer = yes => () => {
   const ev = evCurrent; evCurrent = null;
   if (ev){ const fn = yes ? ev.onYes : ev.onNo; if (fn) fn(); }
-  if (ev && ev.end){ S.queue = []; closeEvent(); show('title'); return; }
+  if (ev && ev.end){ S.queue = []; closeEvent(); Sound.title(); show('title'); return; }
   nextEvent(); afterWorld();
 };
 $('#evOk').onclick = answer(true); $('#evNo').onclick = answer(false);
@@ -698,6 +737,7 @@ function incidentNews(d){
 }
 function onWorld(type, d){
   const P = S.player;
+  if ((type === 'peace' || type === 'pact') && (d.a === P || d.b === P)) Sound.treaty();
   if (type === 'toast') toast(d.text);
   else if (type === 'incident') incidentNews(d);
   else if (type === 'war'){
@@ -726,16 +766,17 @@ function onWorld(type, d){
     pushEvent({title:`${NAME(d.state)} Annexed`, flags:[d.by, d.state], text:`${NAME(d.by)} has formally annexed ${NAME(d.state)}.`, fx:{stab:d.by === P ? 0 : -1}});
   }
   else if (type === 'capitulate'){
-    if (d.loser === P){ S.over = true; S.queue = []; pushEvent({title:`${NAME(P)} Has Fallen`, flags:[d.victor, P], text:`${NAME(d.victor)} has overrun ${NAME(P)}. The game is over.`, fx:{}, end:true}); }
+    if (d.loser === P){ S.over = true; Sound.outcome('defeat'); S.queue = []; pushEvent({title:`${NAME(P)} Has Fallen`, flags:[d.victor, P], text:`${NAME(d.victor)} has overrun ${NAME(P)}. The game is over.`, fx:{}, end:true}); }
     else {
       pushEvent({title:`${NAME(d.loser)} Surrenders`, flags:[d.victor, d.loser], text:`${NAME(d.loser)} has surrendered to ${NAME(d.victor)}.` + (d.victor === P ? ' Hold all of its land and raise stability to 50% to annex it.' : ''), fx:{}});
+      if (W.alive().length === 1) Sound.outcome('victory');
       if (W.alive().length === 1) pushEvent({title:'The West Is Yours', flags:[P, P], text:`${NAME(P)} is the last government standing.`, fx:{}, end:true});
     }
   }
   else if (type === 'offer'){
     if (S.over) return;
     if (d.kind === 'peace') pushEvent({title:'Peace Offer', flags:[d.from, P], text:`${NAME(d.from)} offers to end the war. Each side returns the land it has occupied.`, fx:{}, yes:'Accept', no:'Refuse', onYes:() => W.makePeace(d.from, P)});
-    else if (d.kind === 'pact') pushEvent({title:'Pact Proposal', flags:[d.from, P], text:`${NAME(d.from)} is worried about ${NAME(d.against)} and proposes a defensive pact.`, fx:{}, yes:'Sign', no:'Decline', onYes:() => W.formPact(d.from, P), onNo:() => W.addPeace(d.from, P, -4)});
+    else if (d.kind === 'pact') pushEvent({title:'Pact Proposal', flags:[d.from, P], text:`${NAME(d.from)} is worried about ${NAME(d.against)} and proposes a defensive pact.` + ([...W.nations[d.from].wars].length ? ` Signing puts us at war with ${[...W.nations[d.from].wars].map(NAME).join(' and ')}.` : ''), fx:{}, yes:'Sign', no:'Decline', onYes:() => W.formPact(d.from, P), onNo:() => W.addPeace(d.from, P, -4)});
     else pushEvent({title:'Call to Arms', flags:[d.from, d.against], text:`Our ally ${NAME(d.from)} has been attacked by ${NAME(d.against)}. Will we join the war?`, fx:{}, yes:'Join', no:'Refuse', onYes:() => W.declareWar(P, d.against, {cause:'call'}), onNo:() => { W.breakPact(P, d.from); W.addPeace(P, d.from, -20); }});
   }
   afterWorld();
@@ -1012,7 +1053,7 @@ function viewDeploy(){
   }).join('');
   return `<div class="sub">Recruit</div><div class="units">${rows}</div><p class="note">${place}</p>
     <div class="sub">Your units (${S.units.length})</div>${list ? `<div class="ulist">${list}</div>` : '<p class="empty">No units on the map yet.</p>'}
-    <p class="note">Click your units to select them, then click a tile to move. Moving into an enemy unit starts a battle: the side that runs out of readiness retreats, and a unit with nowhere to retreat is lost. Mountains and cities favour the defender, as does your own soil. Ground units take twice as long on enemy land. Aircraft strike the troops under them but cannot capture.</p>`;
+    <p class="note">Click your units to select them, then click a tile to move. Moving into an enemy unit starts a battle: the side that runs out of readiness retreats, and a unit with nowhere to retreat is lost. Mountains and cities favour the defender, as does your own soil. Ground units take twice as long on enemy land. Air wings strike enemy troops within ${AIR_RANGE} tiles of their base: click an enemy unit to pick a target. They cannot capture.</p>`;
 }
 function viewIndustry(){
   const f = S.fac, tot = f.mil + f.civ + f.sup + f.free;
@@ -1074,7 +1115,7 @@ content.addEventListener('click', e => {
 /* ================= boot ================= */
 addEventListener('resize', () => { applyMode(); layoutStage(); if (!selEl.hidden) paintSelect(); });
 buildBar();
-Promise.all([...STATES.map(st => loadImg(st.file).then(i => { IMG[st.id] = i; })), loadImg(GEOM.border.file).then(i => { BORDER = i; })])
+Promise.all([...['factory', 'port'].map(k => loadImg(`assets/icons/${k}.svg`).then(i => { GLYPH[k] = i; })), ...STATES.map(st => loadImg(st.file).then(i => { IMG[st.id] = i; })), loadImg(GEOM.border.file).then(i => { BORDER = i; })])
   .then(() => { buildBio(); buildTiles(); buildSelect(); show('title'); requestAnimationFrame(loop); })
   .catch(err => { $('#loading').textContent = err.message; });
 

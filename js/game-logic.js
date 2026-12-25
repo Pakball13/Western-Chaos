@@ -47,6 +47,7 @@ const FACT_COST = 0.5, PORT_COST = 0.8;
 const COST_ACCESS = 50, COST_INVITE = 75, COST_WAR = 25, COST_JUSTIFY = 25, COST_IMPROVE = 20, COST_PEACE = 10;
 const COST_ANNEX = 100, ANNEX_STAB = 50, SPEED_STAB = 40, OCC_START = 20;
 const TRUCE_DAYS = 120;
+const AIR_RANGE = 4;                              // tiles an air wing can strike from its base
 const FACTION = 'Western Compact', FACTION_COL = '#e8c34a';
 
 /* ================= world: who owns what, who has which troops ================= */
@@ -223,7 +224,15 @@ function installDiplomacy(W){
     W.pacts.add(key(a, b)); W.addPeace(a, b, 10);
     delete W.nations[a].goals[b]; delete W.nations[b].goals[a];
     W.log(`${NAME(a)} and ${NAME(b)} signed a defensive pact.`, [a, b]); W.emit('pact', {a, b});
+    W.joinAlly(a, b); W.joinAlly(b, a);
     return true;
+  };
+  W.joinAlly = (ally, friend) => {                          // a new ally is at once a belligerent in its friend's wars
+    for (const foe of [...W.nations[friend].wars]){
+      if (foe === ally || W.atWar(ally, foe) || !W.nations[foe].alive || !W.nations[ally].alive) continue;
+      W.pacts.delete(key(ally, foe)); delete W.truce[key(ally, foe)];          // the new alliance overrides old pacts and truces
+      W.declareWar(ally, foe, {cause:'call'}); W.log(`${NAME(ally)} joined ${NAME(friend)}'s war against ${NAME(foe)}.`, [ally, friend, foe]);
+    }
   };
   W.breakPact = (a, b) => { if (W.pacts.delete(key(a, b))){ W.log(`The pact between ${NAME(a)} and ${NAME(b)} broke.`, [a, b]); } };
   W.grantAccess = (host, guest) => { W.nations[guest].access.add(host); };
@@ -413,6 +422,36 @@ function installCombat(W){
     u.tile = opts[0]; u.path = []; u.fight = null; u.org = Math.max(u.org, .25); u.retreated = W.day;
   }
 
+  const reach = new Map();                     // tile -> Map(tile within AIR_RANGE -> distance)
+  W.inRange = from => {
+    let d = reach.get(from); if (d) return d;
+    d = new Map([[from, 0]]);
+    for (const [t, n] of d) if (n < AIR_RANGE) for (const v of REG[t].a) if (!d.has(v)) d.set(v, n + 1);
+    reach.set(from, d); return d;
+  };
+  W.strikeTile = a => {                        // the ordered target if it is still there and in range, else the best one in range
+    const near = W.inRange(a.tile);
+    if (a.strike != null){
+      if (!W.hostilesAt(a.o, a.strike).length) a.strike = null;
+      else if (near.has(a.strike)) return a.strike;
+    }
+    let best = null, score = Infinity;
+    for (const u of W.units){
+      if (u.type === 'air' || !near.has(u.tile) || !W.atWar(a.o, u.o)) continue;
+      const s = near.get(u.tile) - (W.battles.has(u.tile) ? 100 : 0);        // support ground battles first
+      if (s < score){ score = s; best = u.tile; }
+    }
+    return best;
+  };
+  W.orderStrike = (a, target) => {             // strike from here, or rebase to the closest friendly tile that can reach
+    a.strike = target;
+    if (W.inRange(a.tile).has(target)){ a.path = []; return true; }
+    const from = W.inRange(a.tile), bases = [...W.inRange(target).keys()].filter(t => (W.own[t] === a.o || W.allied(a.o, W.own[t])) && !W.hostilesAt(a.o, t).length);
+    const gap = t => from.get(t) ?? Math.hypot(REG[t].x - REG[a.tile].x, REG[t].y - REG[a.tile].y);
+    bases.sort((x, y) => gap(x) - gap(y));
+    return !!bases.length && W.order(a, bases[0]);
+  };
+
   W.combatHour = () => {
     const fights = new Map();
     const get = t => { let f = fights.get(t); if (!f) fights.set(t, f = {att:[], def:[]}); return f; };
@@ -433,16 +472,21 @@ function installCombat(W){
         const from = f.att[0]?.tile; if (u.fight != null) u.fight = null; retreat(u, from);
       }
     }
-    for (const a of [...W.units]){             // air wings strike enemy ground troops under them
-      if (a.type !== 'air' || a.path.length || a.org <= .3) continue;
-      const foes = W.hostilesAt(a.o, a.tile); if (!foes.length) continue;
-      const cover = W.defencePower(foes, a.tile)*.2;
-      hurt(foes, W.attackPower([a], a.tile)*.8); hurt([a], cover);
-      for (const u of foes) if (W.units.includes(u) && u.org <= .2 && u.fight == null) retreat(u, a.tile);
+    for (const a of [...W.units]){             // air wings fly strikes against enemy ground troops within range of their base
+      if (a.type !== 'air') continue;
+      a.striking = null;
+      if (a.org <= .3) a.resting = true; else if (a.org >= .7) a.resting = false;
+      if (a.path.length || a.resting) continue;
+      const tl = W.strikeTile(a); if (tl == null) continue;
+      a.striking = tl;
+      const foes = W.hostilesAt(a.o, tl), flak = W.defencePower(foes, tl)*.1;
+      for (const u of foes) u.struck = W.hi;                    // no rest under bombardment
+      hurt(foes, W.attackPower([a], tl)*3); hurt([a], flak);
+      for (const u of foes) if (W.units.includes(u) && u.org <= .2 && u.fight == null) retreat(u, -1);
     }
     W.battles = new Map([...fights].filter(([, f]) => f.def.length));
     for (const u of W.units){                  // rest and refit
-      if (u.fight != null || (u.type === 'air' && !u.path.length && W.hostilesAt(u.o, u.tile).length)) continue;
+      if (u.fight != null || u.striking != null || u.struck === W.hi) continue;
       u.org = Math.min(1, u.org + (u.path.length ? .006 : W.own[u.tile] === u.o ? .018 : .01));
     }
   };

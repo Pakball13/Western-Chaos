@@ -24,11 +24,14 @@
           <button id="spdDn" title="Slow down (-). At the slowest speed this pauses the game." aria-label="Slow down or pause">&minus;</button>
         </div>
         <button class="btn s" id="btnMenu">Menu</button>
+        <button class="btn s" id="btnSave">Save</button>
+        <button class="btn s" id="btnSound">Sound on</button>
       </div>
     </div>
 
     <div class="mapwrap">
       <canvas id="map" aria-label="Map of the western United States"></canvas>
+      <button type="button" class="ptab" id="btnPanel" aria-label="Show or hide the command panel" aria-controls="panel" title="Command panel (Space or &gt;)">&gt;</button>
 
       <div class="hud bl" id="blWrap" hidden>
         <div class="opt" id="optF" hidden><div class="lbl">Friendly Options</div><div id="optFRows"></div></div>
@@ -60,7 +63,8 @@
       <p>Seventeen states. One map. Nobody in charge.</p>
       <div class="btns">
         <button class="btn" id="btnNew">New Game</button>
-        <button class="btn" disabled>Continue</button>
+        <button class="btn" id="btnLoad">Load Game</button>
+        <input type="file" id="loadFile" accept=".wcgamestate,.json,.txt" hidden>
       </div>
     </aside>
 
@@ -114,5 +118,7 @@
 <script src="js/game-logic.js"></script>
 <script src="js/ai-engine.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/save.js"></script>
 
 </body></html>

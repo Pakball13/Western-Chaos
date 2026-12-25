@@ -72,6 +72,7 @@ function installStatecraft(W, AI){
     if (W.atWar(them, from) && what !== 'peace') return false;
     if (what === 'access') return peace >= 48 && !n.goals[from];
     if (what === 'pact') return !n.goals[from] && peace >= 84 - p.diplomacy*12 - (AI.commonThreat(them, from) ? 12 : 0)
+                             + ([...W.nations[from].wars].some(f => f !== them && !W.atWar(them, f)) ? 8 : 0)      // signing means joining their war
                              && W.alliesOf(them).length < 2 && W.alliesOf(from).length < 3;
     if (what === 'peace') return AI.peaceWish(them, from) > 0;
     return false;
@@ -297,7 +298,8 @@ function installGeneralStaff(W, AI){
       if (a.org < .5){ const home = W.capitalOf(me); if (home != null && a.tile !== home) march(me, a, home); continue; }
       if (busy(a) || !targets.length) continue;
       targets.sort((x, y) => (Number(W.battles.has(y.tile)) - Number(W.battles.has(x.tile))) || y.n*UT(y.type).atk - x.n*UT(x.type).atk);
-      march(me, a, targets[0].tile);
+      if (W.strikeTile(a) != null) continue;                        // already has something in range
+      W.orderStrike(a, targets[0].tile);
     }
   }
 

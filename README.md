@@ -16,6 +16,9 @@ Every other state is run by its own AI, with its own temperament, war goals, and
 - **Real battles** — organization, retreat, encirclement, terrain bonuses (mountains and cities favor the defender), and a home-soil advantage. Armor, artillery, infantry, and air wings each play differently.
 - **Occupation and annexation** — capturing land doesn't make it yours outright. Hold it, stabilize it, then annex it outright — or make peace and hand it back.
 - **Territorial capture, factories and ports** — build industry to arm yourself and stabilize occupied territory faster.
+- **Air strikes** — air wings hit enemy troops within 4 tiles of their base.
+- **Save and load** — export your game as a readable `.wcgamestate` file and load it from the title screen.
+- **Sound** — music, ambience and effects that follow what is happening on the map.
 - **A world that reacts** — a news feed and a World tab tracking every nation's peace level, wars, and temperament, so you always know who's coming for you.
 
 ## Roadmap / what we're aiming for next
@@ -24,9 +27,18 @@ Every other state is run by its own AI, with its own temperament, war goals, and
 - [ ] Deeper economy: trade routes, resource scarcity, and sanctions
 - [ ] More unit types and combined-arms tactics
 - [ ] Events and flavor text tied to each state's unique history/ideology
-- [ ] Save/load and multiplayer-style "hotseat" support
+- [ ] Cloud saves and multiplayer-style "hotseat" support
 - [ ] Balance passes based on playtesting (the AI is young — expect it to get smarter and fairer over time)
 - [ ] Mobile-friendly controls pass
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Space or `>` | Show or hide the command panel |
+| `P` | Pause or resume |
+| `+` / `-` | Speed up or slow down |
+| Esc | Clear the selection |
 
 ## Engine Arena
 
@@ -44,6 +56,12 @@ Plain HTML, CSS and JavaScript on a canvas, with no build step.
 | `js/game-logic.js` | World, diplomacy, movement, combat and rules |
 | `js/ai-engine.js` | The AI that runs every state you don't play |
 | `js/ui.js` | Rendering, input, menus and the game clock |
+| `js/audio.js` | Music, ambience and sound effects |
+| `js/save.js` | Saving and loading `.wcgamestate` files |
+
+## Credits
+
+The port icon is from [Twemoji](https://github.com/twitter/twemoji) (CC-BY 4.0), via SVG Repo. The factory icon is from SVG Repo.
 
 ## Contributing
 

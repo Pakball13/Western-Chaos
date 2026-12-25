@@ -69,14 +69,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage{position:relative;margin:0 auto;background:var(--ocean);width:100%}
 .stage.wide{width:min(100%,calc((100vh - 24px) * 4388 / 2888));aspect-ratio:4388/2888;overflow:hidden;container-type:inline-size}
 .mapwrap{position:relative;z-index:1;--cx:50%;--rx:1.6%}
-.stage.wide .mapwrap{position:absolute;inset:0;font-size:clamp(11px,1.05cqw,19px);--cx:28.9%;--rx:43.3%}
+.stage.wide{--pl:0%}
+.stage.wide.open{--pl:42.1%}
+.stage.wide .mapwrap{position:absolute;inset:0;font-size:clamp(11px,1.05cqw,19px);--cx:calc(50% + var(--pl) / 2);--rx:1.6%}
 .stage:not(.wide) .mapwrap{max-width:700px;margin:0 auto;aspect-ratio:2352/2562;font-size:14px}
 #map{display:block;width:100%;height:100%}
 .stage.picking #map{cursor:crosshair}
 
 /* top HUD: info bar (left) and clock (right) */
 .hudtop{display:flex;justify-content:space-between;align-items:flex-start;gap:.8em;flex-wrap:wrap;z-index:3;padding:.6em;font-size:14px}
-.stage.wide .hudtop{position:absolute;left:1.2%;right:43.3%;top:1.2%;padding:0;font-size:clamp(11px,1.05cqw,19px)}
+.stage.wide .hudtop{position:absolute;left:calc(var(--pl) + 1.2%);right:1.2%;top:1.2%;padding:0;font-size:clamp(11px,1.05cqw,19px)}
 .tgrp{display:flex;flex-direction:column;align-items:flex-start;gap:.4em}
 .tgrp.r{align-items:flex-end}
 .infobar{display:flex;align-items:center;gap:.7em;background:#000;padding:.3em .7em .3em .3em;flex-wrap:wrap}
@@ -97,7 +99,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* bottom-left: options against other states, then hover info */
 .hud{position:absolute;z-index:2}
-.hud.bl{left:1.6%;bottom:1.6%;max-width:60%}
+.hud.bl{left:calc(var(--pl,0%) + 1.6%);bottom:1.6%;max-width:60%}
 .opt{background:#2a2a2a;width:17em;max-width:100%;margin-bottom:.5em}
 .opt .lbl{padding:.4em}
 .orow{display:flex;align-items:center;gap:.6em;width:100%;background:#1e1e1e;border:0;padding:.45em .5em .45em .7em;text-align:left;margin-top:1px}
@@ -132,7 +134,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* right-hand command panel */
 .panel{background:var(--bg);padding:1em;display:grid;grid-template-columns:minmax(0,15.5em) minmax(0,1fr);gap:1em;font-size:14px;position:relative;z-index:2}
-.stage.wide .panel{position:absolute;left:57.9%;top:0;right:0;bottom:0;border-left:.3em solid #000;padding:1.1em;gap:1.1em;font-size:clamp(11px,1.05cqw,19px)}
+.stage.wide .panel{position:absolute;left:0;top:0;width:42.1%;bottom:0;border-right:.3em solid #000;padding:1.1em;gap:1.1em;font-size:clamp(11px,1.05cqw,19px)}
 @media (max-width:640px){.panel{grid-template-columns:1fr}}
 .col{display:flex;flex-direction:column;gap:.9em;min-width:0;min-height:0;overflow:auto}
 .icons{display:grid;grid-template-columns:repeat(5,1fr);gap:.45em}
@@ -247,7 +249,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .actbar .btn:hover:not([aria-disabled="true"]){background:#fff;color:#000}
 .actbar .btn[aria-disabled="true"]{color:var(--dim);border-color:#555;cursor:default}
 .stage:not(.wide) .actbar{top:.6em}
-.stage.wide .actbar{top:auto;bottom:19%;left:1.6%;transform:none;max-width:27%;justify-content:flex-start}
+.stage.wide .actbar{top:auto;bottom:19%;left:calc(var(--pl) + 1.6%);transform:none;max-width:27%;justify-content:flex-start}
 .bld{display:grid;gap:.5em}
 .bld .btn.sm.on{background:#fff;color:#000}
 .key{display:flex;gap:.9em;flex-wrap:wrap;color:var(--muted);font-size:.9em}
@@ -286,3 +288,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .news{list-style:none;margin:0;padding:0;display:grid;gap:.35em;font-size:.92em}
 .news span{color:var(--muted);margin-right:.6em;font-variant-numeric:tabular-nums}
 .stage.picking #optF,.stage.picking #optA{display:none}
+
+/* command panel: hidden until Space, > or the tab is pressed */
+.stage:not(.open) .panel{display:none}
+.ptab{position:absolute;z-index:4;left:var(--pl,0%);top:50%;transform:translateY(-50%);width:1.9em;height:3.6em;padding:0;background:#000;border:2px solid #fff;border-left:0;border-radius:0 .6em .6em 0;font-weight:700}
+.ptab:hover{background:#fff;color:#000}
+.stage[data-mode="title"] .ptab{display:none}
